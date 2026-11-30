@@ -116,7 +116,12 @@ gira; o handler fechava o picker no primeiro disparo e gravava esse valor.
 `^(\d{1,2}):?(\d{2})?$` e validação 0–23 / 0–59. O valor digitado é exato.
 Novo testo exige que '16:50' permaneça '16:50'; novo gate no `validate:layout`
 reprova `mode="time"` e exige o campo HH:MM (regressão testada).
-**194/194 testes**, tsc/lint e 7 gates limpos.
+**BUG-14 (alta, achado no aparelho) — campo HH:MM travava ao digitar:** o
+`value` vinha direto do `Date`, então cada dígito era rejeitado pela validação
+e o texto voltava ao original. Corrigido com estado de texto próprio e
+formatação progressiva (`1` → `16` → `165` → `16:50`), aceitando também `1650`.
+Validação de horário incompleto adicionada. Teste simula digitação dígito a
+dígito. **194/194 testes**, tsc/lint e 7 gates limpos.
 
 ---
 

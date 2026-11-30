@@ -42,8 +42,19 @@ const MESES = [
   'jul', 'ago', 'set', 'out', 'nov', 'dez',
 ];
 
+const formatarHora = (data: Date): string =>
+  `${String(data.getHours()).padStart(2, '0')}:${String(data.getMinutes()).padStart(2, '0')}`;
+
 const formatarDataHora = (data: Date): string =>
-  `${String(data.getDate()).padStart(2, '0')} ${MESES[data.getMonth()]} ${data.getFullYear()} · ${String(data.getHours()).padStart(2, '0')}:${String(data.getMinutes()).padStart(2, '0')}`;
+  `${String(data.getDate()).padStart(2, '0')} ${MESES[data.getMonth()]} ${data.getFullYear()} · ${formatarHora(data)}`;
+
+/** Formata dígitos em HH:MM enquanto o usuário digita (aceita "1650"). */
+const formatarHorarioDigitado = (texto: string): string => {
+  const digitos = texto.replace(/\D/g, '').slice(0, 4);
+  return digitos.length > 2
+    ? `${digitos.slice(0, 2)}:${digitos.slice(2)}`
+    : digitos;
+};
 
 /**
  * Formulário de novo atendimento (G3).
@@ -72,12 +83,34 @@ export function AppointmentFormModal({
     d.setHours(14, 0, 0, 0);
     return d;
   });
+  /**
+   * Texto do horário é estado próprio: se o `value` viesse direto do Date,
+   * cada dígito digitado era rejeitado pela validação e o campo travava.
+   */
+  const [horarioTexto, setHorarioTexto] = useState(() =>
+    formatarHora(new Date(Date.now() + 24 * 60 * 60 * 1000))
+  );
   const [durationMin, setDurationMin] = useState('50');
   const [level, setLevel] = useState<ReminderLevel>('normal');
   const [contactedAt, setContactedAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
   const [picker, setPicker] = useState<'date' | 'time' | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
+
+  const aoDigitarHorario = (texto: string) => {
+    const formatado = formatarHorarioDigitado(texto);
+    setHorarioTexto(formatado);
+    const digitos = formatado.replace(/\D/g, '');
+    if (digitos.length !== 4) return;
+    const horas = Number(digitos.slice(0, 2));
+    const minutos = Number(digitos.slice(2));
+    if (horas > 23 || minutos > 59) return;
+    setStartsAt((atual) => {
+      const proxima = new Date(atual);
+      proxima.setHours(horas, minutos, 0, 0);
+      return proxima;
+    });
+  };
 
   const handleDateTime = (tipo: 'date' | 'time', data?: Date) => {
     setPicker(null);
@@ -108,11 +141,14 @@ export function AppointmentFormModal({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(contactedAt)) {
       proximosErros.contacted = 'Informe a data do contato (AAAA-MM-DD).';
     }
+    if (horarioTexto.replace(/\D/g, '').length !== 4) {
+      proximosErros.date = 'Informe o horário completo (HH:MM).';
+    }
     const conflito = verificarConflito(appointments, {
       startsAt: startsAt.toISOString(),
       durationMin: minutos,
     });
-    if (conflito.conflita) {
+    if (conflito.conflita && !proximosErros.date) {
       proximosErros.date =
         conflito.motivo === 'passado'
           ? 'Esse data/horário já passou. Escolha um momento futuro.'
@@ -120,7 +156,9 @@ export function AppointmentFormModal({
             ? `Já existe um atendimento às ${new Date(conflito.conflitoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Escolha outro horário.`
             : 'Já existe um atendimento nesse horário. Escolha outro.';
       // diagnóstico: mostra TODOS os agendamentos ativos (sem nomes)
-      proximosErros.date += ` Agendados: ${resumoAgendamentos(appointments)}.`;
+      if (conflito.motivo === 'conflito') {
+        proximosErros.date += ` Agendados: ${resumoAgendamentos(appointments)}.`;
+      }
     }
     setErros(proximosErros);
     return Object.keys(proximosErros).length === 0;
@@ -209,19 +247,8 @@ export function AppointmentFormModal({
         label="Horário (HH:MM)"
         placeholder="16:50"
         keyboardType="numeric"
-        value={`${String(startsAt.getHours()).padStart(2, '0')}:${String(startsAt.getMinutes()).padStart(2, '0')}`}
-        onChangeText={(texto) => {
-          const match = /^(\d{1,2}):?(\d{2})?$/.exec(texto);
-          if (!match) return;
-          const horas = Number(match[1]);
-          const minutos = Number(match[2] ?? '0');
-          if (horas > 23 || minutos > 59) return;
-          setStartsAt((atual) => {
-            const proxima = new Date(atual);
-            proxima.setHours(horas, minutos, 0, 0);
-            return proxima;
-          });
-        }}
+        value={horarioTexto}
+        onChangeText={aoDigitarHorario}
         error={!!erros.date}
         accessibilityLabel="Horário do atendimento"
       />

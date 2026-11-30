@@ -11,6 +11,12 @@ import { useLocalSearchParams } from 'expo-router';
 
 const mockedUseLocalSearchParams = useLocalSearchParams as jest.Mock;
 
+/** mesma formatação do formulário: dígitos → HH:MM */
+const formatar = (texto: string): string => {
+  const d = texto.replace(/\D/g, '').slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d;
+};
+
 /** Cria um atendimento no banco do provider via AsyncStorage antes do render. */
 const comAtendimento = () => {
   const store: Record<string, string> = {};
@@ -91,13 +97,18 @@ describe('Agenda (G2/G3)', () => {
       expect(screen.getByLabelText('Horário do atendimento')).toBeTruthy()
     );
 
-    await act(async () => {
-      fireEvent.changeText(screen.getByLabelText('Horário do atendimento'), '16:50');
-    });
+    const campo = screen.getByLabelText('Horário do atendimento');
+    // digita dígito a dígito, como no aparelho
+    for (const parcial of ['1', '16', '165', '1650']) {
+      await act(async () => {
+        fireEvent.changeText(campo, parcial);
+      });
+      await waitFor(() => {
+        expect(campo.props.value).toBe(formatar(parcial));
+      });
+    }
 
-    await waitFor(() => {
-      expect(screen.getByLabelText('Horário do atendimento').props.value).toBe('16:50');
-    });
+    expect(campo.props.value).toBe('16:50');
     // o valor exibido em "Selecionado" também deve ser 16:50
     expect(screen.getByText(/Selecionado:.*16:50/)).toBeTruthy();
   });
