@@ -232,7 +232,7 @@ export function AppointmentFormModal({
           value={startsAt}
           mode="time"
           display="default"
-          onChange={(_, data?: Date) => handleDateTime('date', data)}
+          onChange={(_, data?: Date) => handleDateTime('time', data)}
         />
       )}
 

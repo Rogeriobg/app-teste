@@ -547,6 +547,21 @@ function checkDeviceBugs() {
     });
   }
 
+  // Picker de hora chamava handleDateTime('date'), sobrescrevendo a hora
+  // com a data escolhida e voltando sempre para 14:00 (reportado no aparelho).
+  const form = ler('components/AppointmentFormModal.tsx');
+  if (form) {
+    const trechoTime = form.slice(form.indexOf('mode="time"'));
+    if (!trechoTime.includes("handleDateTime('time'")) {
+      encontrados.push({
+        file: 'src/components/AppointmentFormModal.tsx',
+        line: 0,
+        message:
+          "o DateTimePicker de hora precisa chamar handleDateTime('time') — chamar 'date' sobrescreve a hora e volta para 14:00",
+      });
+    }
+  }
+
   // Botão "Cadastrar paciente" da dashboard estava fixo no verde do brand.
   const dashboard = ler('app/dashboard.tsx');
   if (dashboard && !dashboard.includes('styles.emptyAction, css.primaryBg')) {

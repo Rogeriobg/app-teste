@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, waitFor } from '@testing-library/react-native';
+import { screen, fireEvent, waitFor, act } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 
@@ -79,6 +79,29 @@ describe('Agenda (G2/G3)', () => {
     expect(screen.getByLabelText('Selecionar horário do atendimento')).toBeTruthy();
     expect(screen.getByLabelText('Duração do atendimento em minutos')).toBeTruthy();
     expect(screen.getByLabelText('Data de contato do paciente')).toBeTruthy();
+  });
+
+  it('o picker de hora altera a hora sem sobrescrever a data (regressão)', async () => {
+    await renderWithProvider(<NewAppointmentScreen />);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Abrir formulário de atendimento')).toBeTruthy()
+    );
+    await fireEvent.press(screen.getByLabelText('Abrir formulário de atendimento'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Selecionar horário do atendimento')).toBeTruthy()
+    );
+    await fireEvent.press(screen.getByLabelText('Selecionar horário do atendimento'));
+
+    const picker = screen.getByTestId('date-time-picker');
+    const escolhido = new Date();
+    escolhido.setHours(9, 37, 0, 0);
+    await act(async () => {
+      picker.props.onChange(null, escolhido);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Horário: 09:37')).toBeTruthy();
+    });
   });
 
   it('cria um atendimento e volta à agenda', async () => {

@@ -86,6 +86,13 @@ app fechado, tela bloqueada, após reiniciar o celular e com permissão negada.
 `expo-doctor` segue 19/20 (7 mismatches de patch preexistentes; não inclui o
 módulo novo, instalado na versão correta da SDK).
 
+**BUG-10 (médio, achado no aparelho) — picker de hora voltava para 14:00:**
+o `DateTimePicker` de hora chamava `handleDateTime('date')` (trocado por um
+`replaceAll`), aplicando a data ao invés da hora. Corrigido para `'time'`.
+Novo teste simula o `onChange` do picker e exige "Horário: 09:37";
+novo gate no `validate:layout` (regressão testada: reprova `handleDateTime('date')`
+no bloco `mode="time"`). 192/192 testes, tsc/lint e 7 gates limpos.
+
 ---
 
 # ♻️ Ciclo 2 — Etapa 6: Temas e Aparência
