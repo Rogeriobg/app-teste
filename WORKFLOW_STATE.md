@@ -65,8 +65,8 @@ Esteira desbloqueada após o Ciclo 4 ser aprovado no APK.
 | Item | Status | Evidência |
 |---|---|---|
 | **G1 — Modelo + persistência** | **[APROVADO]** | `Appointment` + `NewAppointment` no `AppContext`; `appointments: []` no seed e no fixture; migração de bancos antigos sem o campo; CRUD (`addAppointment`, `updateAppointment`, `removeAppointment`); agenda exportada no backup JSON; 5 testes novos |
-| G2 — Tela `/agenda` | [PENDENTE] | — |
-| G3 — Formulário com `DateTimePicker` | [PENDENTE] | — |
+| G2 — Tela `/agenda` | **[APROVADO]** | faixa semanal, lista ordenada por horário, estado vazio com CTA, detalhe em `/agenda/[id]`, atalho no dashboard; `validate:layout`/`touch` válidos |
+| G3 — Formulário com `DateTimePicker` | **[APROVADO]** | `/agenda/new` com chips de paciente, picker nativo (data/hora), duração, nível, data de contato e observação; regras puras de conflito/data passada em `src/services/appointments.ts` |
 | G4 — Lembrete local (5 min, configurável) | [PENDENTE] | — |
 | G5 — Nível Atenção (som + visual) | [PENDENTE] | — |
 | G6 — Privacidade (texto genérico fixo) | [PENDENTE] | — |
@@ -76,7 +76,8 @@ Esteira desbloqueada após o Ciclo 4 ser aprovado no APK.
 | G10 — Backup JSON | [PARCIAL] | G1 já inclui `appointments` no JSON exportado |
 
 Verificação do G1: 168/168 testes (13 suítes), tsc/lint limpos, 7 gates válidos.
-Nenhum módulo nativo novo foi tocado neste item — Fase 4c não se aplica ainda.
+Verificação G1+G2+G3: **181/181 testes (15 suítes)**, tsc/lint limpos, 7 gates válidos.
+Nenhum módulo nativo novo foi tocado — Fase 4c entra no G4 (`expo-notifications`).
 
 ---
 

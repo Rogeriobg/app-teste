@@ -107,8 +107,17 @@ Não entra no backup JSON (não é dado clínico) e não muda o formato do `db`.
 | # | Item | Critério de aceite | Status |
 |---|---|---|---|
 | **G1** | Modelo + persistência | `appointments` no seed vazio, CRUD no contexto, testes de criar/editar/excluir, `validate:seed` estendido | ✅ **Concluído** (168/168 testes; migração de banco antigo e exportação no backup cobertas) |
-| **G2** | Tela `/agenda` | lista do dia ordenada por horário, faixa semanal, estado vazio com "Agendar sessão", `validate:layout` válido | Aberto |
-| **G3** | Formulário | `DateTimePicker` nativo, validação inline, bloqueia data passada e sobreposição de horários | Aberto |
+| **G2** | Tela `/agenda` | lista do dia ordenada por horário, faixa semanal, estado vazio com "Agendar sessão", `validate:layout` válido | ✅ **Concluído** |
+| **G3** | Formulário | `DateTimePicker` nativo, validação inline, bloqueia data passada e sobreposição de horários | ✅ **Concluído** |
+
+**G2/G3 entregues:** `/agenda` (faixa semanal com navegação ±7 dias, marcador
+de dias com atendimento, lista ordenada, estado vazio com CTA), `/agenda/new`
+(formulário com chips de paciente, `DateTimePicker` nativo para data e hora,
+duração, nível Normal/Atenção, data de contato e observação), `/agenda/[id]`
+(detalhe somente leitura — ações de status vêm no G9) e atalho "Agenda" no
+dashboard. Regras puras em `src/services/appointments.ts` (agrupamento,
+próximo atendimento, janela de 30 dias, texto genérico, conflito de horário).
+Gate de toque pegou chips e itens com altura < 44px; corrigido para `minHeight: 44`.
 | **G4** | Lembrete local | 5 min antes por padrão (configurável no Perfil), **um por atendimento**, som padrão do sistema | Aberto |
 | **G5** | Nível `Atenção` | alerta de som + marcação visual (canal HIGH no Android, `interruptionLevel: 'active'` no iOS), **sem segundo disparo** | Aberto |
 | **G6** | Privacidade | texto sempre genérico; nenhum nome/dado clínico; sem opção na interface | Aberto |

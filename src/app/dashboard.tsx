@@ -7,6 +7,7 @@ import { useApp, MedicalRecord, Patient } from '@/context/AppContext';
 import { router } from 'expo-router';
 import {
   Users,
+  CalendarDays,
   UserCheck,
   UserX,
   Archive,
@@ -149,6 +150,15 @@ export default function PsychologistDashboard() {
         <Text style={[styles.sectionTitle, css.text, css.fontHeadline]}>Ações rápidas</Text>
 
         <View style={styles.gridRow}>
+          <ActionTile
+            title="Agenda"
+            description="Próximos atendimentos"
+            icon={<CalendarDays size={20} color={c.primary} />}
+            trailingIcon={<ChevronRight size={16} color={colors.textMuted} />}
+            onPress={() => router.push('/agenda')}
+            accessibilityLabel="Agenda"
+            accessibilityHint="Abre a agenda de atendimentos"
+          />
           <ActionTile
             title="Gerenciar Pacientes"
             description="Cadastrar, editar e arquivar"

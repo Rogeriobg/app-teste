@@ -1,0 +1,103 @@
+import type { Appointment } from '@/context/AppContext';
+
+/** Regras puras da agenda — sem módulos nativos, testáveis no Jest. */
+
+/** Início do dia (00:00 local) de uma data arbitrária. */
+export const inicioDoDia = (data: Date): Date => {
+  const copia = new Date(data);
+  copia.setHours(0, 0, 0, 0);
+  return copia;
+};
+
+/** Chave `YYYY-MM-DD` no fuso local para agrupar atendimentos por dia. */
+export const chaveDoDia = (data: Date): string => {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const dia = String(data.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+};
+
+/** Atendimentos de um dia, ordenados por horário de início. */
+export const atendimentosDoDia = (
+  atendimentos: Appointment[],
+  dia: Date
+): Appointment[] => {
+  const chave = chaveDoDia(dia);
+  return atendimentos
+    .filter((a) => chaveDoDia(new Date(a.startsAt)) === chave)
+    .sort(
+      (a, b) =>
+        new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+    );
+};
+
+/** Próximo atendimento agendado (a partir de agora), mais próximo primeiro. */
+export const proximoAtendimento = (
+  atendimentos: Appointment[],
+  agora: Date = new Date()
+): Appointment | null => {
+  const futuros = atendimentos
+    .filter(
+      (a) =>
+        a.status === 'agendado' &&
+        new Date(a.startsAt).getTime() > agora.getTime()
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+    );
+  return futuros[0] ?? null;
+};
+
+/** Janela de reconciliação: próximos 30 dias, somente agendados (R15). */
+export const agendamentosNosProximos30Dias = (
+  atendimentos: Appointment[],
+  agora: Date = new Date()
+): Appointment[] => {
+  const limite = agora.getTime() + 30 * 24 * 60 * 60 * 1000;
+  return atendimentos.filter((a) => {
+    if (a.status !== 'agendado') return false;
+    const inicio = new Date(a.startsAt).getTime();
+    return inicio > agora.getTime() && inicio <= limite;
+  });
+};
+
+/** Texto genérico da notificação — nunca contém nome nem dado clínico (G6). */
+export const textoNotificacao = (level: Appointment['level']): string =>
+  level === 'atencao'
+    ? '🔔 Atenção: sua sessão começa em breve.'
+    : 'Você tem uma sessão em breve.';
+
+export interface ConflitoHorario {
+  conflita: boolean;
+  atendimentoId?: string;
+}
+
+/**
+ * Sobreposição de horários no mesmo dia: `[inicio, inicio + durationMin)`.
+ * Considera apenas atendimentos ainda ativos (não cancelados/faltou/realizado).
+ */
+export const verificarConflito = (
+  atendimentos: Appointment[],
+  candidato: { startsAt: string; durationMin: number; ignoreId?: string },
+  agora: Date = new Date()
+): ConflitoHorario => {
+  const inicio = new Date(candidato.startsAt).getTime();
+  if (Number.isNaN(inicio)) return { conflita: false };
+  // data passada também é bloqueada aqui, para um único ponto de validação
+  if (inicio < agora.getTime()) return { conflita: true };
+
+  const fim = inicio + candidato.durationMin * 60 * 1000;
+  const chave = chaveDoDia(new Date(inicio));
+  const conflito = atendimentos.find((a) => {
+    if (a.id === candidato.ignoreId) return false;
+    if (a.status !== 'agendado') return false;
+    if (chaveDoDia(new Date(a.startsAt)) !== chave) return false;
+    const ini = new Date(a.startsAt).getTime();
+    const fimA = ini + a.durationMin * 60 * 1000;
+    return inicio < fimA && ini < fim;
+  });
+  return conflito
+    ? { conflita: true, atendimentoId: conflito.id }
+    : { conflita: false };
+};

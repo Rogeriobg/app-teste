@@ -41,9 +41,9 @@ para todas as telas:
 | `/patients/[id]/export-pdf` | Exportação PDF | carregando, compartilhando, erro, paciente inexistente | — |
 | `/profile` | Perfil do psicólogo | salvar, PDF, backup JSON, senha, temas, sair | Lembretes (Etapa 7) |
 | `/appearance` | **Temas e Aparência** (Etapa 6) | prévia, grade de presets, personalizado, fontes | — |
-| `/agenda` | **Agenda** (Etapa 7) | dia, faixa semanal, vazio, FAB | a implementar |
-| `/agenda/new` | Novo atendimento (modal) | paciente, data/hora, conflito, duração, nível | a implementar |
-| `/agenda/[id]` | Detalhe do atendimento | status, reagendar, abrir prontuário | a implementar |
+| `/agenda` | **Agenda** (Etapa 7) | dia, faixa semanal, vazio, FAB | implementado (G2) |
+| `/agenda/new` | Novo atendimento (modal) | paciente, data/hora, conflito, duração, nível | implementado (G3) |
+| `/agenda/[id]` | Detalhe do atendimento | dados e ações | implementado (G2 — ações de status no G9) |
 
 **Total: 11 rotas planejadas, 21 componentes de UI** (`src/components/`). Nenhuma tela usa
 `SafeAreaView` — todas aplicam `useSafeAreaInsets()` explicitamente (A5).
@@ -329,8 +329,8 @@ Análise completa em `ANALISE-ETAPA7.md`. Resumo das decisões fechadas:
 
 Ordem de implementação: **G1 → G2/G3 → G7/G4/G5/G6 → G8/G9 → G10**.
 Regras 7 (confirmação) e 8 (haptic) do plano são reutilizadas, não renumeradas.
-**G1 concluído** (modelo, persistência, migração, CRUD e backup — ver
-`WORKFLOW_STATE.md`); demais itens abertos.
+**G1, G2 e G3 concluídos** (modelo/persistência; tela `/agenda` e formulário
+com `DateTimePicker` — ver `WORKFLOW_STATE.md`); itens G4–G10 abertos.
 
 ---
 

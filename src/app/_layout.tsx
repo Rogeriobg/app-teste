@@ -41,6 +41,9 @@ export default function RootLayout() {
           <Stack.Screen name="patients/[patientId]/export-pdf" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="appearance" />
+          <Stack.Screen name="agenda" />
+          <Stack.Screen name="agenda/new" />
+          <Stack.Screen name="agenda/[id]" />
         </Stack>
       </AppProvider>
     </ThemeProvider>

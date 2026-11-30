@@ -27,3 +27,6 @@ export type { ActionTileProps } from './ActionTile';
 
 export { PatientFormModal } from './PatientFormModal';
 export type { PatientFormValues, PatientFormMode, PatientFormModalProps } from './PatientFormModal';
+
+export { AppointmentFormModal } from './AppointmentFormModal';
+export type { AppointmentFormModalProps } from './AppointmentFormModal';
