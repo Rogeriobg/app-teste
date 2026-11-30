@@ -71,7 +71,12 @@ describe('Regras puras da agenda (G2/G3)', () => {
     // 14:00–14:50 existente: 14:30 conflita
     expect(
       verificarConflito(existente, { startsAt: '2026-12-01T14:30:00Z', durationMin: 50 }, agora)
-    ).toEqual({ conflita: true, motivo: 'conflito', atendimentoId: 'a1' });
+    ).toEqual({
+      conflita: true,
+      motivo: 'conflito',
+      atendimentoId: 'a1',
+      conflitoEm: '2026-12-01T14:00:00Z',
+    });
     // 15:00 não conflita
     expect(
       verificarConflito(existente, { startsAt: '2026-12-01T15:00:00Z', durationMin: 50 }, agora).conflita
@@ -93,6 +98,16 @@ describe('Regras puras da agenda (G2/G3)', () => {
         agora
       ).conflita
     ).toBe(false);
+  });
+
+  it('não conflita com atendimento de outro dia', () => {
+    // atendimento de ontem à noite não pode bloquear um de hoje de manhã
+    const ontem = ap('ontem', '2026-11-29T22:00:00Z');
+    const hoje = {
+      startsAt: '2026-11-30T09:00:00Z',
+      durationMin: 50,
+    };
+    expect(verificarConflito([ontem], hoje, agora).conflita).toBe(false);
   });
 
   it('ignora atendimentos cancelados na checagem de conflito', () => {

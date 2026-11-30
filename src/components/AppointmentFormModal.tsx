@@ -116,7 +116,9 @@ export function AppointmentFormModal({
       proximosErros.date =
         conflito.motivo === 'passado'
           ? 'Esse data/horário já passou. Escolha um momento futuro.'
-          : 'Já existe um atendimento nesse horário. Escolha outro.';
+          : conflito.conflitoEm
+            ? `Já existe um atendimento às ${new Date(conflito.conflitoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Escolha outro horário.`
+            : 'Já existe um atendimento nesse horário. Escolha outro.';
     }
     setErros(proximosErros);
     return Object.keys(proximosErros).length === 0;

@@ -91,7 +91,17 @@ o `DateTimePicker` de hora chamava `handleDateTime('date')` (trocado por um
 `replaceAll`), aplicando a data ao invés da hora. Corrigido para `'time'`.
 Novo teste simula o `onChange` do picker e exige "Horário: 09:37";
 novo gate no `validate:layout` (regressão testada: reprova `handleDateTime('date')`
-no bloco `mode="time"`). 192/192 testes, tsc/lint e 7 gates limpos.
+no bloco `mode="time"`).
+
+**BUG-11 (médio, achado no aparelho) — conflito reportado sem atendimento
+visível:** a checagem comparava o **dia local** (`chaveDoDia`) e podia acusar
+conflito entre atendimentos de dias distintos; a mensagem também não dizia qual
+horário causava o bloqueio. Corrigido para comparar **instants ISO** e a mensagem
+agora informa o horário existente (sem nome do paciente). 2 testes novos.
+**193/193 testes**, tsc/lint e 7 gates limpos.
+
+> Se ainda aparecer conflito no aparelho, a mensagem agora traz o horário exato
+> do atendimento fantasma — provável resquício de teste no AsyncStorage do Expo Go.
 
 ---
 

@@ -113,6 +113,8 @@ export interface ConflitoHorario {
   /** motivo distinto para mensagens claras no formulário */
   motivo?: 'passado' | 'conflito';
   atendimentoId?: string;
+  /** início ISO do atendimento existente — para mostrar o horário sem nome */
+  conflitoEm?: string;
 }
 
 /**
@@ -138,16 +140,25 @@ export const verificarConflito = (
   }
 
   const fim = inicio + candidato.durationMin * 60 * 1000;
-  const chave = chaveDoDia(new Date(inicio));
+  const candidatoFim = fim;
+  const candidatoInicio = inicio;
   const conflito = atendimentos.find((a) => {
     if (a.id === candidato.ignoreId) return false;
     if (a.status !== 'agendado') return false;
-    if (chaveDoDia(new Date(a.startsAt)) !== chave) return false;
     const ini = new Date(a.startsAt).getTime();
+    if (Number.isNaN(ini)) return false;
+    // Compara o INSTANTE (ISO), não o dia local: um atendimento de ontem à
+    // noite não pode conflitar com um de hoje de manhã só porque o fuso
+    // mudou ou porque o dia local foi logger diferente.
     const fimA = ini + a.durationMin * 60 * 1000;
-    return inicio < fimA && ini < fim;
+    return candidatoInicio < fimA && ini < candidatoFim;
   });
   return conflito
-    ? { conflita: true, motivo: 'conflito', atendimentoId: conflito.id }
+    ? {
+        conflita: true,
+        motivo: 'conflito',
+        atendimentoId: conflito.id,
+        conflitoEm: conflito.startsAt,
+      }
     : { conflita: false };
 };
