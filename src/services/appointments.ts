@@ -110,8 +110,16 @@ export const conteudoNotificacao = (
 
 export interface ConflitoHorario {
   conflita: boolean;
+  /** motivo distinto para mensagens claras no formulário */
+  motivo?: 'passado' | 'conflito';
   atendimentoId?: string;
 }
+
+/**
+ * Tolerância para testes curtos: um horário a menos de 1 minuto no passado
+ * ainda é aceito (evita falhar quando o usuário demora segundos a salvar).
+ */
+const TOLERANCIA_MS = 60 * 1000;
 
 /**
  * Sobreposição de horários no mesmo dia: `[inicio, inicio + durationMin)`.
@@ -125,7 +133,9 @@ export const verificarConflito = (
   const inicio = new Date(candidato.startsAt).getTime();
   if (Number.isNaN(inicio)) return { conflita: false };
   // data passada também é bloqueada aqui, para um único ponto de validação
-  if (inicio < agora.getTime()) return { conflita: true };
+  if (inicio + TOLERANCIA_MS < agora.getTime()) {
+    return { conflita: true, motivo: 'passado' };
+  }
 
   const fim = inicio + candidato.durationMin * 60 * 1000;
   const chave = chaveDoDia(new Date(inicio));
@@ -138,6 +148,6 @@ export const verificarConflito = (
     return inicio < fimA && ini < fim;
   });
   return conflito
-    ? { conflita: true, atendimentoId: conflito.id }
+    ? { conflita: true, motivo: 'conflito', atendimentoId: conflito.id }
     : { conflita: false };
 };

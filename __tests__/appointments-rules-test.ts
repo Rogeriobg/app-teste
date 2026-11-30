@@ -71,15 +71,20 @@ describe('Regras puras da agenda (G2/G3)', () => {
     // 14:00–14:50 existente: 14:30 conflita
     expect(
       verificarConflito(existente, { startsAt: '2026-12-01T14:30:00Z', durationMin: 50 }, agora)
-    ).toEqual({ conflita: true, atendimentoId: 'a1' });
+    ).toEqual({ conflita: true, motivo: 'conflito', atendimentoId: 'a1' });
     // 15:00 não conflita
     expect(
       verificarConflito(existente, { startsAt: '2026-12-01T15:00:00Z', durationMin: 50 }, agora).conflita
     ).toBe(false);
-    // passado
+    // passado tem motivo distinto
     expect(
-      verificarConflito([], { startsAt: '2026-11-29T10:00:00Z', durationMin: 50 }, agora).conflita
-    ).toBe(true);
+      verificarConflito([], { startsAt: '2026-11-29T10:00:00Z', durationMin: 50 }, agora)
+    ).toEqual({ conflita: true, motivo: 'passado' });
+    // tolerância de 1 minuto para testes curtos
+    const quaseAgora = new Date(agora.getTime() - 30 * 1000).toISOString();
+    expect(
+      verificarConflito([], { startsAt: quaseAgora, durationMin: 50 }, agora).conflita
+    ).toBe(false);
     // ignoreId permite reagendar o mesmo atendimento
     expect(
       verificarConflito(

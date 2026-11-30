@@ -79,14 +79,17 @@ export function AppointmentFormModal({
   const [picker, setPicker] = useState<'date' | 'time' | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
 
-  const handleDateTime = (_: unknown, data?: Date) => {
+  const handleDateTime = (tipo: 'date' | 'time', data?: Date) => {
     setPicker(null);
     if (!data) return;
+    // Captura o tipo ANTES do setState — ler `picker` dentro do updater
+    // era um closure frágil quando o picker era fechado no mesmo tick.
     setStartsAt((atual) => {
       const proxima = new Date(atual);
-      if (picker === 'date') {
+      if (tipo === 'date') {
         proxima.setFullYear(data.getFullYear(), data.getMonth(), data.getDate());
       } else {
+        // A data escolhida no campo de data prevalece; só a hora muda.
         proxima.setHours(data.getHours(), data.getMinutes(), 0, 0);
       }
       return proxima;
@@ -111,7 +114,9 @@ export function AppointmentFormModal({
     });
     if (conflito.conflita) {
       proximosErros.date =
-        'Data/horário indisponível: escolha outro horário (ou um dia futuro).';
+        conflito.motivo === 'passado'
+          ? 'Esse data/horário já passou. Escolha um momento futuro.'
+          : 'Já existe um atendimento nesse horário. Escolha outro.';
     }
     setErros(proximosErros);
     return Object.keys(proximosErros).length === 0;
@@ -208,6 +213,9 @@ export function AppointmentFormModal({
           Horário: {String(startsAt.getHours()).padStart(2, '0')}:{String(startsAt.getMinutes()).padStart(2, '0')}
         </Text>
       </TouchableOpacity>
+      <Text style={[styles.selecionado, css.textSecondary]} numberOfLines={2}>
+        Selecionado: {formatarDataHora(startsAt)}
+      </Text>
       {erros.date ? <Text style={styles.erro}>{erros.date}</Text> : null}
 
       {picker === 'date' && (
@@ -215,7 +223,7 @@ export function AppointmentFormModal({
           value={startsAt}
           mode="date"
           display="default"
-          onChange={handleDateTime}
+          onChange={(_, data?: Date) => handleDateTime('date', data)}
           minimumDate={new Date()}
         />
       )}
@@ -224,7 +232,7 @@ export function AppointmentFormModal({
           value={startsAt}
           mode="time"
           display="default"
-          onChange={handleDateTime}
+          onChange={(_, data?: Date) => handleDateTime('date', data)}
         />
       )}
 
@@ -295,6 +303,7 @@ export function AppointmentFormModal({
 const styles = StyleSheet.create({
   label: { ...typography.label, marginBottom: spacing.xs },
   erro: { ...typography.caption, color: statusColors.danger, marginBottom: spacing.xs },
+  selecionado: { ...typography.caption, marginBottom: spacing.xs },
   semPacientes: { ...typography.bodyRegular },
   patientChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
   chip: {
