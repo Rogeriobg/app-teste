@@ -108,6 +108,17 @@ export const conteudoNotificacao = (
   data: { url: `/agenda/${appointment.id}`, appointmentId: appointment.id },
 });
 
+/** Resumo legível de todos os agendamentos ativos, para diagnóstico no form. */
+export const resumoAgendamentos = (appointments: Appointment[]): string => {
+  const ativos = appointments
+    .filter((a) => a.status === 'agendado')
+    .map((a) => {
+      const d = new Date(a.startsAt);
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    });
+  return ativos.length ? ativos.join(' · ') : 'nenhum';
+};
+
 export interface ConflitoHorario {
   conflita: boolean;
   /** motivo distinto para mensagens claras no formulário */
@@ -149,7 +160,7 @@ export const verificarConflito = (
     if (Number.isNaN(ini)) return false;
     // Compara o INSTANTE (ISO), não o dia local: um atendimento de ontem à
     // noite não pode conflitar com um de hoje de manhã só porque o fuso
-    // mudou ou porque o dia local foi logger diferente.
+    // mudou por causa do fuso horário (R13).
     const fimA = ini + a.durationMin * 60 * 1000;
     return candidatoInicio < fimA && ini < candidatoFim;
   });

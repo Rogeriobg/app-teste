@@ -14,7 +14,7 @@ import type {
   Patient,
   ReminderLevel,
 } from '@/context/AppContext';
-import { verificarConflito } from '@/services/appointments';
+import { resumoAgendamentos, verificarConflito } from '@/services/appointments';
 
 export interface AppointmentFormValues {
   patientId: string;
@@ -119,6 +119,8 @@ export function AppointmentFormModal({
           : conflito.conflitoEm
             ? `Já existe um atendimento às ${new Date(conflito.conflitoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Escolha outro horário.`
             : 'Já existe um atendimento nesse horário. Escolha outro.';
+      // diagnóstico: mostra TODOS os agendamentos ativos (sem nomes)
+      proximosErros.date += ` Agendados: ${resumoAgendamentos(appointments)}.`;
     }
     setErros(proximosErros);
     return Object.keys(proximosErros).length === 0;
@@ -217,6 +219,9 @@ export function AppointmentFormModal({
       </TouchableOpacity>
       <Text style={[styles.selecionado, css.textSecondary]} numberOfLines={2}>
         Selecionado: {formatarDataHora(startsAt)}
+      </Text>
+      <Text style={[styles.selecionado, css.textSecondary]} numberOfLines={2}>
+        {appointments.length} atendimento(s) já agendado(s) no consultório.
       </Text>
       {erros.date ? <Text style={styles.erro}>{erros.date}</Text> : null}
 

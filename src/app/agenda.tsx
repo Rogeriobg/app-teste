@@ -5,10 +5,11 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { Plus, ChevronLeft, ChevronRight, CalendarDays, Clock } from 'lucide-react-native';
+import { Plus, ChevronLeft, ChevronRight, CalendarDays, Clock, Trash2 } from 'lucide-react-native';
 
 import { Button, Card } from '@/components';
 import { useApp } from '@/context/AppContext';
@@ -28,7 +29,7 @@ const mesAno = (data: Date) =>
   `${MESES[data.getMonth()]} de ${data.getFullYear()}`;
 
 export default function AgendaScreen() {
-  const { db } = useApp();
+  const { db, clearAppointments } = useApp();
   const insets = useSafeAreaInsets();
   const css = useThemeStyles();
   const { theme } = useTheme();
@@ -194,6 +195,30 @@ export default function AgendaScreen() {
             })}
           </View>
         )}
+
+        {(db.appointments ?? []).length > 0 ? (
+          <TouchableOpacity
+            style={styles.limparBtn}
+            onPress={() => {
+              Alert.alert(
+                'Limpar atendimentos',
+                `Deseja excluir todos os ${(db.appointments ?? []).length} atendimento(s) agendado(s)? Isso também cancela os lembretes.`,
+                [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Excluir todos', style: 'destructive', onPress: () => clearAppointments() },
+                ]
+              );
+            }}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Limpar todos os atendimentos"
+          >
+            <Trash2 size={16} color={statusColors.danger} />
+            <Text style={[styles.limparTexto, { flexShrink: 1, minWidth: 0 }]} numberOfLines={1}>
+              Limpar atendimentos de teste
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -267,4 +292,13 @@ const styles = StyleSheet.create({
   itemInfo: { flex: 1, minWidth: 0, flexShrink: 1 },
   itemNome: { ...typography.body, fontWeight: '700' },
   itemMeta: { ...typography.caption },
+  limparBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    marginTop: spacing.xl,
+  },
+  limparTexto: { ...typography.label, color: statusColors.danger },
 });

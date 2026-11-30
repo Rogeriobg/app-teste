@@ -100,8 +100,15 @@ horário causava o bloqueio. Corrigido para comparar **instants ISO** e a mensag
 agora informa o horário existente (sem nome do paciente). 2 testes novos.
 **193/193 testes**, tsc/lint e 7 gates limpos.
 
-> Se ainda aparecer conflito no aparelho, a mensagem agora traz o horário exato
-> do atendimento fantasma — provável resquício de teste no AsyncStorage do Expo Go.
+**BUG-12 (médio, achado no aparelho) — conflito em horários diferentes:**
+usuário reportou conflito ao marcar 15:35 de hoje **e** 08:00 de 01/12. Além da
+comparação por instante ISO (BUG-11), havia **stale closure** no `saveDb`:
+duas escritas seguidas usavam o mesmo `db` do closure e a primeira era perdida.
+Corrigido com `dbRef` atualizado antes do `await`, e id com sufixo aleatório
+(antes `a_Date.now()` colidia dentro do mesmo ms). Formulário agora informa
+quantos atendimentos existem; Agenda ganhou **"Limpar atendimentos de teste"**
+com confirmação (Regra 7) para remover resquícios do AsyncStorage.
+**194/194 testes**, tsc/lint e 7 gates limpos.
 
 ---
 

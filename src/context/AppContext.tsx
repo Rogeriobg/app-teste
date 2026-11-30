@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { shareAsync } from 'expo-sharing';
 import { writeAsStringAsync, Paths } from 'expo-file-system';
@@ -131,6 +131,8 @@ export interface AppContextData {
   addAppointment: (dados: NewAppointment) => Promise<Appointment>;
   updateAppointment: (appointment: Appointment) => Promise<void>;
   removeAppointment: (id: string) => Promise<void>;
+  /** Remove todos os atendimentos (útil para limpar dados de teste). */
+  clearAppointments: () => Promise<void>;
   /* Prontuários / Relatórios */
   addMedicalRecord: (rec: Omit<MedicalRecord, 'id' | 'createdAt' | 'archivedAt'>) => Promise<void>;
   updateMedicalRecord: (rec: MedicalRecord) => Promise<void>;
@@ -159,6 +161,8 @@ const SESSION_KEY = '@psi_app_session_v1';
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [db, setDb] = useState<Database>(defaultDb);
+  /** Espelho síncrono do banco: evita stale closure em CRUDs sequenciais. */
+  const dbRef = useRef<Database>(defaultDb);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [activeScreen, setActiveScreen] = useState<'login' | 'dashboard' | 'patients' | 'reports'>('login');
@@ -222,6 +226,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const saveDb = async (newDb: Database) => {
+    // Atualiza o espelho ANTES de qualquer await: duas escritas seguidas no
+    // mesmo tick não podem mais perder a primeira (bug encontrado no teste).
+    dbRef.current = newDb;
     setDb(newDb);
     try {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newDb));
@@ -343,28 +350,36 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   /* ---------- Agenda (Etapa 7 / G1) ---------- */
 
   const addAppointment = async (dados: NewAppointment): Promise<Appointment> => {
+    const atual = dbRef.current;
     const novo: Appointment = {
       ...dados,
-      id: 'a_' + Date.now(),
+      id: 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       status: 'agendado',
       createdAt: new Date().toISOString(),
     };
-    await saveDb({ ...db, appointments: [novo, ...(db.appointments ?? [])] });
+    await saveDb({ ...atual, appointments: [novo, ...(atual.appointments ?? [])] });
     return novo;
   };
 
   const updateAppointment = async (appointment: Appointment) => {
-    const atualizados = (db.appointments ?? []).map((a) =>
+    const atual = dbRef.current;
+    const atualizados = (atual.appointments ?? []).map((a) =>
       a.id === appointment.id ? appointment : a
     );
-    await saveDb({ ...db, appointments: atualizados });
+    await saveDb({ ...atual, appointments: atualizados });
   };
 
   const removeAppointment = async (id: string) => {
+    const atual = dbRef.current;
     await saveDb({
-      ...db,
-      appointments: (db.appointments ?? []).filter((a) => a.id !== id),
+      ...atual,
+      appointments: (atual.appointments ?? []).filter((a) => a.id !== id),
     });
+  };
+
+  const clearAppointments = async () => {
+    const atual = dbRef.current;
+    await saveDb({ ...atual, appointments: [] });
   };
 
   /* ---------- Pacientes ---------- */
@@ -488,6 +503,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         addAppointment,
         updateAppointment,
         removeAppointment,
+        clearAppointments,
         addMedicalRecord,
         updateMedicalRecord,
         archiveMedicalRecord,
