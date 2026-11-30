@@ -547,17 +547,25 @@ function checkDeviceBugs() {
     });
   }
 
-  // Picker de hora chamava handleDateTime('date'), sobrescrevendo a hora
-  // com a data escolhida e voltando sempre para 14:00 (reportado no aparelho).
+  // O horário é digitado em HH:MM (não mais DateTimePicker): o picker do
+  // Android disparava onChange com valores intermediários e gravava 16:05
+  // quando o usuário escolhia 16:50 (BUG-13).
   const form = ler('components/AppointmentFormModal.tsx');
   if (form) {
-    const trechoTime = form.slice(form.indexOf('mode="time"'));
-    if (!trechoTime.includes("handleDateTime('time'")) {
+    if (!form.includes('label="Horário (HH:MM)"')) {
       encontrados.push({
         file: 'src/components/AppointmentFormModal.tsx',
         line: 0,
         message:
-          "o DateTimePicker de hora precisa chamar handleDateTime('time') — chamar 'date' sobrescreve a hora e volta para 14:00",
+          'o horário deve ser digitado em HH:MM (Input) — DateTimePicker de hora gravava valores intermediários no Android',
+      });
+    }
+    if (form.includes('mode="time"')) {
+      encontrados.push({
+        file: 'src/components/AppointmentFormModal.tsx',
+        line: 0,
+        message:
+          'DateTimePicker de hora foi removido — use o campo HH:MM para evitar arredondamento',
       });
     }
   }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Calendar, Clock, User } from 'lucide-react-native';
+import { Calendar, User } from 'lucide-react-native';
 
 import { AppModal } from './Modal';
 import { Input } from './Input';
@@ -205,18 +205,26 @@ export function AppointmentFormModal({
           {formatarDataHora(startsAt)}
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity
-        style={[styles.pickerInput, css.surfaceInner]}
-        onPress={() => setPicker('time')}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel="Selecionar horário do atendimento"
-      >
-        <Clock size={16} color={theme.colors.primary} />
-        <Text style={[styles.pickerText, css.text]} numberOfLines={1}>
-          Horário: {String(startsAt.getHours()).padStart(2, '0')}:{String(startsAt.getMinutes()).padStart(2, '0')}
-        </Text>
-      </TouchableOpacity>
+      <Input
+        label="Horário (HH:MM)"
+        placeholder="16:50"
+        keyboardType="numeric"
+        value={`${String(startsAt.getHours()).padStart(2, '0')}:${String(startsAt.getMinutes()).padStart(2, '0')}`}
+        onChangeText={(texto) => {
+          const match = /^(\d{1,2}):?(\d{2})?$/.exec(texto);
+          if (!match) return;
+          const horas = Number(match[1]);
+          const minutos = Number(match[2] ?? '0');
+          if (horas > 23 || minutos > 59) return;
+          setStartsAt((atual) => {
+            const proxima = new Date(atual);
+            proxima.setHours(horas, minutos, 0, 0);
+            return proxima;
+          });
+        }}
+        error={!!erros.date}
+        accessibilityLabel="Horário do atendimento"
+      />
       <Text style={[styles.selecionado, css.textSecondary]} numberOfLines={2}>
         Selecionado: {formatarDataHora(startsAt)}
       </Text>
@@ -234,15 +242,6 @@ export function AppointmentFormModal({
           minimumDate={new Date()}
         />
       )}
-      {picker === 'time' && (
-        <DateTimePicker
-          value={startsAt}
-          mode="time"
-          display="default"
-          onChange={(_, data?: Date) => handleDateTime('time', data)}
-        />
-      )}
-
       <Input
         label="Duração (minutos)"
         placeholder="50"

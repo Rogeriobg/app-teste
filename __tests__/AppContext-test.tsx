@@ -511,7 +511,7 @@ describe('AppContext', () => {
       });
 
       expect(criado).not.toBeNull();
-      expect(criado!.id).toMatch(/^a_\d+$/);
+      expect(criado!.id).toMatch(/^a_\d+_\d+$/);
       expect(criado!.createdAt).toEqual(expect.any(String));
       expect(criado!.status).toBe('agendado');
       expect(criado!.patientId).toBe('p1');
@@ -565,6 +565,23 @@ describe('AppContext', () => {
       const { current } = await renderWithProvider(<></>);
       await waitFor(() => expect(current.authReady).toBe(true));
       expect(current.db.appointments).toEqual([]);
+    });
+
+    it('limpa todos os atendimentos de uma vez', async () => {
+      const { current } = await renderWithProvider(<></>);
+      await waitFor(() => expect(current.authReady).toBe(true));
+
+      await act(async () => {
+        await current.addAppointment(novoAtendimento());
+        await current.addAppointment(novoAtendimento('p2'));
+      });
+      expect(current.db.appointments).toHaveLength(2);
+
+      await act(async () => {
+        await current.clearAppointments();
+      });
+      expect(current.db.appointments).toHaveLength(0);
+      expect(current.db.patients.length).toBeGreaterThan(0);
     });
 
     it('inclui a agenda no backup JSON exportado', async () => {

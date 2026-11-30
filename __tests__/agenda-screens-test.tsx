@@ -76,32 +76,30 @@ describe('Agenda (G2/G3)', () => {
 
     await waitFor(() => expect(screen.getByText('Dados do atendimento')).toBeTruthy());
     expect(screen.getByLabelText('Selecionar data do atendimento')).toBeTruthy();
-    expect(screen.getByLabelText('Selecionar horário do atendimento')).toBeTruthy();
+    expect(screen.getByLabelText('Horário do atendimento')).toBeTruthy();
     expect(screen.getByLabelText('Duração do atendimento em minutos')).toBeTruthy();
     expect(screen.getByLabelText('Data de contato do paciente')).toBeTruthy();
   });
 
-  it('o picker de hora altera a hora sem sobrescrever a data (regressão)', async () => {
+  it('o campo de horário aceita HH:MM exato sem arredondar (regressão)', async () => {
     await renderWithProvider(<NewAppointmentScreen />);
     await waitFor(() =>
       expect(screen.getByLabelText('Abrir formulário de atendimento')).toBeTruthy()
     );
     await fireEvent.press(screen.getByLabelText('Abrir formulário de atendimento'));
     await waitFor(() =>
-      expect(screen.getByLabelText('Selecionar horário do atendimento')).toBeTruthy()
+      expect(screen.getByLabelText('Horário do atendimento')).toBeTruthy()
     );
-    await fireEvent.press(screen.getByLabelText('Selecionar horário do atendimento'));
 
-    const picker = screen.getByTestId('date-time-picker');
-    const escolhido = new Date();
-    escolhido.setHours(9, 37, 0, 0);
     await act(async () => {
-      picker.props.onChange(null, escolhido);
+      fireEvent.changeText(screen.getByLabelText('Horário do atendimento'), '16:50');
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Horário: 09:37')).toBeTruthy();
+      expect(screen.getByLabelText('Horário do atendimento').props.value).toBe('16:50');
     });
+    // o valor exibido em "Selecionado" também deve ser 16:50
+    expect(screen.getByText(/Selecionado:.*16:50/)).toBeTruthy();
   });
 
   it('cria um atendimento e volta à agenda', async () => {

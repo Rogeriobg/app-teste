@@ -108,6 +108,14 @@ Corrigido com `dbRef` atualizado antes do `await`, e id com sufixo aleatório
 (antes `a_Date.now()` colidia dentro do mesmo ms). Formulário agora informa
 quantos atendimentos existem; Agenda ganhou **"Limpar atendimentos de teste"**
 com confirmação (Regra 7) para remover resquícios do AsyncStorage.
+**BUG-13 (alta, achado no aparelho) — horário gravado 45 min antes do escolhido:**
+usuário escolheu 16:50 e o app acusou conflito às 16:05. O `DateTimePicker` de
+hora no Android dispara `onChange` com valores intermediários enquanto a roda
+gira; o handler fechava o picker no primeiro disparo e gravava esse valor.
+**Corrigido trocando o picker de hora por campo de texto HH:MM**, com regex
+`^(\d{1,2}):?(\d{2})?$` e validação 0–23 / 0–59. O valor digitado é exato.
+Novo testo exige que '16:50' permaneça '16:50'; novo gate no `validate:layout`
+reprova `mode="time"` e exige o campo HH:MM (regressão testada).
 **194/194 testes**, tsc/lint e 7 gates limpos.
 
 ---
