@@ -213,6 +213,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     loadStorage()
       .then(({ db, currentUser }) => {
         if (mounted) {
+          // o espelho síncrono também precisa receber o banco carregado,
+          // senão os CRUDs seguintes usam o seed vazio
+          dbRef.current = db;
           setDb(db);
           setCurrentUser(currentUser);
         }

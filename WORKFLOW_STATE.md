@@ -121,7 +121,13 @@ reprova `mode="time"` e exige o campo HH:MM (regressão testada).
 e o texto voltava ao original. Corrigido com estado de texto próprio e
 formatação progressiva (`1` → `16` → `165` → `16:50`), aceitando também `1650`.
 Validação de horário incompleto adicionada. Teste simula digitação dígito a
-dígito. **194/194 testes**, tsc/lint e 7 gates limpos.
+dígito. **BUG-15 (médio, achado no aparelho) — conflito persistia após limpar:**
+`dbRef` não era sincronizado quando o banco vinha do storage (`loadStorage`),
+então os CRUDs seguintes podiam agir sobre o seed vazio. Corrigido atualizando
+`dbRef.current` no `.then()` do carregamento. Mensagens agora são inequívocas:
+"horário X já passou (agora são Y)" vs "Já existe atendimento às X. Agendados: ...".
+Formulário mostra "Agora são HH:MM · N atendimento(s) agendado(s)".
+**194/194 testes**, tsc/lint e 7 gates limpos.
 
 ---
 

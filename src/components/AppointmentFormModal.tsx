@@ -144,14 +144,15 @@ export function AppointmentFormModal({
     if (horarioTexto.replace(/\D/g, '').length !== 4) {
       proximosErros.date = 'Informe o horário completo (HH:MM).';
     }
+    const agora = new Date();
     const conflito = verificarConflito(appointments, {
       startsAt: startsAt.toISOString(),
       durationMin: minutos,
-    });
+    }, agora);
     if (conflito.conflita && !proximosErros.date) {
       proximosErros.date =
         conflito.motivo === 'passado'
-          ? 'Esse data/horário já passou. Escolha um momento futuro.'
+          ? `O horário ${horarioTexto} já passou (agora são ${formatarHora(agora)}). Escolha um momento futuro.`
           : conflito.conflitoEm
             ? `Já existe um atendimento às ${new Date(conflito.conflitoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}. Escolha outro horário.`
             : 'Já existe um atendimento nesse horário. Escolha outro.';
@@ -256,7 +257,7 @@ export function AppointmentFormModal({
         Selecionado: {formatarDataHora(startsAt)}
       </Text>
       <Text style={[styles.selecionado, css.textSecondary]} numberOfLines={2}>
-        {appointments.length} atendimento(s) já agendado(s) no consultório.
+        Agora são {formatarHora(new Date())} · {appointments.length} atendimento(s) agendado(s).
       </Text>
       {erros.date ? <Text style={styles.erro}>{erros.date}</Text> : null}
 
