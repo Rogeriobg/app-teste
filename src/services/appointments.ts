@@ -68,6 +68,46 @@ export const textoNotificacao = (level: Appointment['level']): string =>
     ? '🔔 Atenção: sua sessão começa em breve.'
     : 'Você tem uma sessão em breve.';
 
+/** Instante do disparo: início do atendimento menos a antecedência. */
+export const triggerDaNotificacao = (
+  appointment: Appointment,
+  agora: Date = new Date()
+): Date | null => {
+  if (appointment.status !== 'agendado') return null;
+  const inicio = new Date(appointment.startsAt).getTime();
+  if (Number.isNaN(inicio)) return null;
+  const instante = new Date(inicio - appointment.reminderMinutesBefore * 60 * 1000);
+  // nunca agendar no passado — gatilho inválido no iOS
+  return instante.getTime() > agora.getTime() ? instante : null;
+};
+
+export interface ConteudoNotificacao {
+  title: string;
+  body: string;
+  sound: 'default';
+  channelId: string;
+  interruptionLevel: 'active';
+  data: { url: string; appointmentId: string };
+}
+
+/**
+ * Conteúdo puro da notificação (G5/G6).
+ *
+ * O corpo é fixo: nunca nome do paciente, e-mail, anamnese ou observação.
+ * Apenas o id do atendimento vai em `data`, para o deep link.
+ */
+export const conteudoNotificacao = (
+  appointment: Appointment
+): ConteudoNotificacao => ({
+  title: 'PsiApp · Sessão',
+  body: textoNotificacao(appointment.level),
+  sound: 'default',
+  channelId:
+    appointment.level === 'atencao' ? 'psiapp-atencao' : 'psiapp-sessoes',
+  interruptionLevel: 'active',
+  data: { url: `/agenda/${appointment.id}`, appointmentId: appointment.id },
+});
+
 export interface ConflitoHorario {
   conflita: boolean;
   atendimentoId?: string;

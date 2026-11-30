@@ -67,17 +67,24 @@ Esteira desbloqueada após o Ciclo 4 ser aprovado no APK.
 | **G1 — Modelo + persistência** | **[APROVADO]** | `Appointment` + `NewAppointment` no `AppContext`; `appointments: []` no seed e no fixture; migração de bancos antigos sem o campo; CRUD (`addAppointment`, `updateAppointment`, `removeAppointment`); agenda exportada no backup JSON; 5 testes novos |
 | G2 — Tela `/agenda` | **[APROVADO]** | faixa semanal, lista ordenada por horário, estado vazio com CTA, detalhe em `/agenda/[id]`, atalho no dashboard; `validate:layout`/`touch` válidos |
 | G3 — Formulário com `DateTimePicker` | **[APROVADO]** | `/agenda/new` com chips de paciente, picker nativo (data/hora), duração, nível, data de contato e observação; regras puras de conflito/data passada em `src/services/appointments.ts` |
-| G4 — Lembrete local (5 min, configurável) | [PENDENTE] | — |
-| G5 — Nível Atenção (som + visual) | [PENDENTE] | — |
-| G6 — Privacidade (texto genérico fixo) | [PENDENTE] | — |
-| G7 — Permissão no 1º agendamento | [PENDENTE] | — |
+| G4 — Lembrete local (5 min, configurável) | **[IMPLEMENTADO — aguardando Fase 4c]** | `expo-notifications`, trigger DATE, canais, prefs em `/profile` (5/10/15/30/60) |
+| G5 — Nível Atenção (som + visual) | **[IMPLEMENTADO — aguardando Fase 4c]** | canal `psiapp-atencao` (HIGH no Android) + `interruptionLevel: 'active'` no iOS; um disparo |
+| G6 — Privacidade (texto genérico fixo) | **[IMPLEMENTADO — aguardando Fase 4c]** | `conteudoNotificacao()` sem nome/dado clínico; apenas `appointmentId` em `data` |
+| G7 — Permissão no 1º agendamento | **[IMPLEMENTADO — aguardando Fase 4c]** | `garantirPermissao()` no submit; alarme exato no Android 12+; app funciona se negado |
 | G8 — Integração com paciente | [PENDENTE] | — |
 | G9 — Status pós-sessão | [PENDENTE] | — |
 | G10 — Backup JSON | [PARCIAL] | G1 já inclui `appointments` no JSON exportado |
 
 Verificação do G1: 168/168 testes (13 suítes), tsc/lint limpos, 7 gates válidos.
 Verificação G1+G2+G3: **181/181 testes (15 suítes)**, tsc/lint limpos, 7 gates válidos.
-Nenhum módulo nativo novo foi tocado — Fase 4c entra no G4 (`expo-notifications`).
+Verificação G1–G7: **191/191 testes (16 suítes)**, tsc/lint limpos, 7 gates válidos.
+
+⚠️ **G4–G7 exigem novo build e Fase 4c.** Módulo nativo novo (`expo-notifications`)
+e plugin no `app.json`. Local notifications funcionam no Expo Go, mas os
+canais/ícones/permissões só valem no APK. Aprovação depende de teste no aparelho:
+app fechado, tela bloqueada, após reiniciar o celular e com permissão negada.
+`expo-doctor` segue 19/20 (7 mismatches de patch preexistentes; não inclui o
+módulo novo, instalado na versão correta da SDK).
 
 ---
 

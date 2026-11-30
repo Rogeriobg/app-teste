@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { AppProvider } from '@/context/AppContext';
 import { ThemeProvider } from '@/theme/context';
+import { useAgendaNotifications } from '@/hooks/useAgendaNotifications';
 
 /**
  * D1 / Etapa 6: segura a splash até o tema salvo carregar.
@@ -25,10 +26,16 @@ SplashScreen.preventAutoHideAsync();
  * internos do router (LinkPreviewContext, RoutingQueue e SafeAreaProvider).
  * Registrar a própria rota como root quebraria esses providers.
  */
+function AgendaNotifications() {
+  useAgendaNotifications();
+  return null;
+}
+
 export default function RootLayout() {
   return (
     <ThemeProvider>
       <AppProvider>
+        <AgendaNotifications />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="login" />

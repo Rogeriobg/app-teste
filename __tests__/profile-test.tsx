@@ -194,6 +194,30 @@ describe('ProfileScreen — fluxos', () => {
     });
   });
 
+  it('alterna lembretes e configura a antecedência (Etapa 7)', async () => {
+    const AsyncStorageLib = AsyncStorage;
+    await renderWithProvider(<ProfileScreen />);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Ativar lembretes de atendimento')).toBeTruthy()
+    );
+    expect(screen.getByText('Antecedência')).toBeTruthy();
+    expect(screen.getByText('5 min')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Alterar antecedência do lembrete'));
+    await waitFor(() =>
+      expect(screen.getByLabelText('15 minutos antes')).toBeTruthy()
+    );
+    await fireEvent.press(screen.getByLabelText('15 minutos antes'));
+
+    await waitFor(() => {
+      expect(AsyncStorageLib.setItem).toHaveBeenCalledWith(
+        '@psi_app_notification_prefs_v1',
+        expect.stringContaining('"defaultMinutes":15')
+      );
+    });
+  });
+
   it('deve sair do consultório após a confirmação', async () => {
     await renderWithProvider(<ProfileScreen />);
 

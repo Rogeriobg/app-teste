@@ -10,11 +10,13 @@ import { useTheme } from '@/theme/context';
 import { useThemeStyles } from '@/theme/hooks';
 import { colors as statusColors, radius, spacing, typography } from '@/theme/tokens';
 import type { NewAppointment } from '@/context/AppContext';
+import { lerPreferencias } from '@/services/notificationPrefs';
+import { agendarAtendimento } from '@/services/notifications';
 
 /** G3 — novo atendimento, com o paciente pré-selecionado quando vier do prontuário. */
 export default function NewAppointmentScreen() {
   const { patientId } = useLocalSearchParams() as { patientId?: string };
-  const { db, addAppointment } = useApp();
+  const { db, addAppointment, updateAppointment } = useApp();
   const insets = useSafeAreaInsets();
   const css = useThemeStyles();
   const { theme } = useTheme();
@@ -25,7 +27,13 @@ export default function NewAppointmentScreen() {
   const handleSubmit = async (dados: NewAppointment) => {
     setErro('');
     try {
-      await addAppointment(dados);
+      const criado = await addAppointment(dados);
+      // G4/G7: a permissão é pedida aqui, no primeiro agendamento.
+      const prefs = await lerPreferencias();
+      const notificationId = await agendarAtendimento(criado, prefs);
+      if (notificationId) {
+        await updateAppointment({ ...criado, notificationId });
+      }
       setVisible(false);
       router.replace('/agenda');
     } catch {

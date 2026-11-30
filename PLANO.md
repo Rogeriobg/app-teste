@@ -330,7 +330,9 @@ Análise completa em `ANALISE-ETAPA7.md`. Resumo das decisões fechadas:
 Ordem de implementação: **G1 → G2/G3 → G7/G4/G5/G6 → G8/G9 → G10**.
 Regras 7 (confirmação) e 8 (haptic) do plano são reutilizadas, não renumeradas.
 **G1, G2 e G3 concluídos** (modelo/persistência; tela `/agenda` e formulário
-com `DateTimePicker` — ver `WORKFLOW_STATE.md`); itens G4–G10 abertos.
+com `DateTimePicker`). **G4–G7 implementados**, mas aguardando Fase 4c no
+aparelho (novo build com `expo-notifications`). Itens G8–G10 abertos.
+Ver `WORKFLOW_STATE.md`.
 
 ---
 

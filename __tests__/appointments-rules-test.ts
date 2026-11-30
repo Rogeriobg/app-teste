@@ -7,6 +7,8 @@ import {
   agendamentosNosProximos30Dias,
   textoNotificacao,
   verificarConflito,
+  triggerDaNotificacao,
+  conteudoNotificacao,
 } from '@/services/appointments';
 
 const ap = (id: string, startsAt: string, durationMin = 50): Appointment => ({
@@ -93,5 +95,29 @@ describe('Regras puras da agenda (G2/G3)', () => {
     expect(
       verificarConflito([cancelado], { startsAt: '2026-12-01T14:10:00Z', durationMin: 50 }, agora).conflita
     ).toBe(false);
+  });
+
+  it('calcula o disparo com a antecedência e nunca no passado', () => {
+    const a = ap('a1', '2026-12-01T14:00:00Z');
+    expect(triggerDaNotificacao(a, agora)?.toISOString()).toBe('2026-12-01T13:55:00.000Z');
+    const curto = { ...a, reminderMinutesBefore: 30 };
+    expect(triggerDaNotificacao(curto, agora)?.toISOString()).toBe('2026-12-01T13:30:00.000Z');
+    // passado
+    expect(triggerDaNotificacao(ap('x', '2026-11-29T10:00:00Z'), agora)).toBeNull();
+    // cancelado
+    expect(triggerDaNotificacao({ ...a, status: 'cancelado' as const }, agora)).toBeNull();
+  });
+
+  it('conteúdo da notificação é genérico e usa canal/importância por nível', () => {
+    const normal = conteudoNotificacao(ap('a1', '2026-12-01T14:00:00Z'));
+    const atencao = conteudoNotificacao({ ...ap('a2', '2026-12-01T14:00:00Z'), level: 'atencao' as const });
+
+    expect(normal.body).not.toMatch(/Maria|João|p1|anamnese/i);
+    expect(normal.channelId).toBe('psiapp-sessoes');
+    expect(atencao.channelId).toBe('psiapp-atencao');
+    expect(atencao.body).toContain('Atenção');
+    expect(normal.sound).toBe('default');
+    expect(normal.interruptionLevel).toBe('active');
+    expect(normal.data).toEqual({ url: '/agenda/a1', appointmentId: 'a1' });
   });
 });

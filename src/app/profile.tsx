@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -19,6 +19,14 @@ import { router } from 'expo-router';
 import { useApp } from '@/context/AppContext';
 import { buildPatientsReportHtml } from '@/services/patientsReport';
 import { gerarPdf, compartilharPdf } from '@/services/pdf';
+import {
+  lerPreferencias,
+  salvarPreferencias,
+  OPCOES_MINUTOS,
+  PREFS_PADRAO,
+  type NotificationPrefs,
+} from '@/services/notificationPrefs';
+import { reconciliarNotificacoes } from '@/services/notifications';
 import { Button, Input, Card, AppModal } from '@/components';
 import {
   Mail,
@@ -29,6 +37,8 @@ import {
   LogOut,
   Lock,
   Palette,
+  Bell,
+  Clock,
   ChevronRight,
 } from 'lucide-react-native';
 import {
@@ -63,6 +73,19 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+
+  /* Lembretes (Etapa 7) */
+  const [prefs, setPrefs] = useState<NotificationPrefs>(PREFS_PADRAO);
+  const [escolhendoMinutos, setEscolhendoMinutos] = useState(false);
+  const lembretesAtivos = prefs.enabled;
+
+  useEffect(() => {
+    let ativo = true;
+    lerPreferencias().then((p) => {
+      if (ativo) setPrefs(p);
+    }).catch(() => {});
+    return () => { ativo = false; };
+  }, []);
 
   /* Segurança — troca de senha */
   const [mostrandoSenha, setMostrandoSenha] = useState(false);
@@ -175,6 +198,30 @@ export default function ProfileScreen() {
    * Relatório PDF de pacientes: lista + resumo, sem dados clínicos.
    * Nenhum Alert antes da share sheet — o alerta de erro vem depois.
    */
+  const alternarLembretes = async () => {
+    const nova = { ...prefs, enabled: !prefs.enabled };
+    setPrefs(nova);
+    try {
+      await salvarPreferencias(nova);
+      await reconciliarNotificacoes(db.appointments ?? [], nova);
+    } catch {
+      setPrefs(prefs);
+    }
+  };
+
+  const definirMinutos = async (minutos: number) => {
+    const nova = { ...prefs, defaultMinutes: minutos };
+    setPrefs(nova);
+    setEscolhendoMinutos(false);
+    try {
+      await salvarPreferencias(nova);
+      // reagenda os atendimentos futuros com a nova antecedência
+      await reconciliarNotificacoes(db.appointments ?? [], nova);
+    } catch {
+      setPrefs(prefs);
+    }
+  };
+
   const handleExportPdf = async () => {
     if (db.patients.length === 0) {
       await Haptic.error();
@@ -309,6 +356,50 @@ export default function ProfileScreen() {
           </Button>
         </View>
 
+        {/* Lembretes — Etapa 7 (G4/DP2) */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, css.text]}>Lembretes</Text>
+          <Text style={[styles.sectionSub, css.textSecondary]}>
+            O lembrete toca o som do celular antes de cada atendimento. Nunca
+            mostramos o nome do paciente na notificação.
+          </Text>
+
+          <TouchableOpacity
+            style={styles.lembreteRow}
+            onPress={alternarLembretes}
+            activeOpacity={0.8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: lembretesAtivos }}
+            accessibilityLabel="Ativar lembretes de atendimento"
+          >
+            <Bell size={20} color={theme.colors.primary} />
+            <Text style={[styles.lembreteTexto, css.text]} numberOfLines={1} ellipsizeMode="tail">
+              Lembretes de atendimento
+            </Text>
+            <View style={[styles.switchTrack, lembretesAtivos && css.primaryBg]}>
+              <View style={[styles.switchThumb, lembretesAtivos && styles.switchThumbOn]} />
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.lembreteRow}
+            onPress={() => setEscolhendoMinutos(true)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Alterar antecedência do lembrete"
+            accessibilityHint={`Atualmente ${prefs.defaultMinutes} minutos antes`}
+          >
+            <Clock size={20} color={theme.colors.primary} />
+            <Text style={[styles.lembreteTexto, css.text]} numberOfLines={1} ellipsizeMode="tail">
+              Antecedência
+            </Text>
+            <Text style={[styles.lembreteValor, css.primary]} numberOfLines={1}>
+              {prefs.defaultMinutes} min
+            </Text>
+            <ChevronRight size={18} color={theme.colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
         {/* Aparência — Etapa 6 */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, css.text]}>Aparência</Text>
@@ -419,6 +510,46 @@ export default function ProfileScreen() {
               value={confirmarSenha} onChangeText={setConfirmarSenha} accessibilityLabel="Confirmar nova senha" />
           </>
         )}
+      </AppModal>
+
+      <AppModal
+        visible={escolhendoMinutos}
+        onDismiss={() => setEscolhendoMinutos(false)}
+        title="Antecedência do lembrete"
+        cancelTitle="Fechar"
+        confirmTitle="Fechar"
+        onConfirm={() => setEscolhendoMinutos(false)}
+      >
+        <Text style={[styles.codigoAviso, css.textSecondary]}>
+          Escolha quantos minutos antes do atendimento o lembrete deve tocar.
+        </Text>
+        <View style={styles.minutosRow}>
+          {OPCOES_MINUTOS.map((minutos) => (
+            <TouchableOpacity
+              key={minutos}
+              style={[
+                styles.minutoBtn,
+                css.surface,
+                prefs.defaultMinutes === minutos && [styles.minutoAtivo, css.primaryBg],
+              ]}
+              onPress={() => definirMinutos(minutos)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${minutos} minutos antes`}
+            >
+              <Text
+                style={[
+                  styles.minutoTexto,
+                  css.text,
+                  prefs.defaultMinutes === minutos && css.onPrimary,
+                ]}
+                numberOfLines={1}
+              >
+                {minutos} min
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </AppModal>
     </View>
   );
@@ -549,6 +680,45 @@ const styles = StyleSheet.create({
   },
   backupBtnText: { ...typography.label, flexShrink: 1, minWidth: 0 },
   backupHint: { ...typography.caption, textAlign: 'center' },
+  lembreteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+    paddingVertical: spacing.xs,
+  },
+  lembreteTexto: { ...typography.body, flex: 1, minWidth: 0, flexShrink: 1 },
+  lembreteValor: { ...typography.label, flexShrink: 0 },
+  switchTrack: {
+    width: 44,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: statusColors.border,
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    flexShrink: 0,
+  },
+  switchThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+  },
+  switchThumbOn: { alignSelf: 'flex-end' },
+  minutosRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  minutoBtn: {
+    minHeight: 44,
+    minWidth: 64,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: statusColors.border,
+    paddingHorizontal: spacing.md,
+  },
+  minutoAtivo: { borderColor: 'transparent' },
+  minutoTexto: { ...typography.body, flexShrink: 1, minWidth: 0 },
   /** Botão de entrada para /appearance — 44px de toque (QA-3) */
   appearanceBtn: {
     flexDirection: 'row',

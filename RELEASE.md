@@ -51,6 +51,28 @@ e-mail de login.
 - `app.json` permanece `userInterfaceStyle: light` (sem `Appearance`/StatusBar
   dinâmica); nenhum plugin nativo novo foi necessário.
 
+## 🔔 Lembretes de atendimento (Etapa 7)
+
+- Cada atendimento gera **um lembrete local**, tocando o **som padrão do
+  celular** antes da sessão (5 minutos por padrão).
+- A antecedência é configurável em **Perfil → Lembretes → Antecedência**
+  (5, 10, 15, 30 ou 60 minutos) e o toggle liga/desliga os lembretes.
+- Nível **Atenção** usa som de alerta e marcação visual (canal de importância
+  alta no Android; no iOS, entrega imediata). **Não** gera segundo aviso e
+  **não** furar o modo silencioso — quem controla isso é o sistema.
+- **Sigilo:** a notificação diz apenas "Você tem uma sessão em breve."
+  Nunca aparece nome do paciente, e-mail, anamnese ou observação — nem na tela
+  bloqueada. Não existe opção para mostrar o nome.
+- A permissão é pedida no **primeiro agendamento**, nunca ao abrir o app.
+  Se negada, o app funciona normalmente e os atendimentos continuam salvos.
+- No **Android 12+**, alarmes exatos exigem permissão do sistema. Sem ela o
+  lembrete pode chegar alguns minutos atrasado, especialmente com economia
+  de bateria.
+- Toque na notificação abre o detalhe do atendimento.
+- Config plugin `expo-notifications` com `enableRemoteNotifications: false`:
+  **não há push remoto nem envio de dados para servidor**. É obrigatório um
+  **novo build** depois desta mudança.
+
 ## 📄 Relatório de pacientes (PDF)
 
 - Em **Perfil → Exportar dados**, o botão principal gera um **PDF com lista e

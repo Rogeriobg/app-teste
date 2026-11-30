@@ -118,10 +118,26 @@ duração, nível Normal/Atenção, data de contato e observação), `/agenda/[i
 dashboard. Regras puras em `src/services/appointments.ts` (agrupamento,
 próximo atendimento, janela de 30 dias, texto genérico, conflito de horário).
 Gate de toque pegou chips e itens com altura < 44px; corrigido para `minHeight: 44`.
-| **G4** | Lembrete local | 5 min antes por padrão (configurável no Perfil), **um por atendimento**, som padrão do sistema | Aberto |
-| **G5** | Nível `Atenção` | alerta de som + marcação visual (canal HIGH no Android, `interruptionLevel: 'active'` no iOS), **sem segundo disparo** | Aberto |
-| **G6** | Privacidade | texto sempre genérico; nenhum nome/dado clínico; sem opção na interface | Aberto |
-| **G7** | Permissão | pedida no primeiro agendamento; se negada, app funciona e mostra aviso discreto com atalho para ajustes | Aberto |
+| **G4** | Lembrete local | 5 min antes por padrão (configurável no Perfil), **um por atendimento**, som padrão do sistema | ✅ **Concluído** |
+| **G5** | Nível `Atenção` | alerta de som + marcação visual (canal HIGH no Android, `interruptionLevel: 'active'` no iOS), **sem segundo disparo** | ✅ **Concluído** |
+| **G6** | Privacidade | texto sempre genérico; nenhum nome/dado clínico; sem opção na interface | ✅ **Concluído** |
+| **G7** | Permissão | pedida no primeiro agendamento; se negada, app funciona e mostra aviso discreto com atalho para ajustes | ✅ **Concluído** |
+
+**G4–G7 entregues:** `expo-notifications@~58.1.10` instalado; config plugin
+com `enableRemoteNotifications: false`; permissões Android
+`POST_NOTIFICATIONS` + `SCHEDULE_EXACT_ALARM` no `app.json`. Serviço
+`src/services/notifications.ts` (handler, canais `psiapp-sessoes` e
+`psiapp-atencao`, `garantirPermissao`, `agendarAtendimento`,
+`cancelarAtendimento`, `reconciliarNotificacoes`) e preferências separadas em
+`src/services/notificationPrefs.ts` (chave `@psi_app_notification_prefs_v1`).
+Texto fixo e genérico — nunca nome do paciente. Trigger `DATE` com
+`delivery: 'bestEffort'`, antecedência configurável em `/profile` (5/10/15/30/60).
+Reconciliação no hook `useAgendaNotifications` (abertura + mudança da lista),
+com deep link para `/agenda/[id]` ao tocar na notificação.
+
+**Pendente para QA (fase 4c):** precisa de **novo build** (plugin nativo) e
+validação no aparelho com app fechado, tela bloqueada, após reiniciar o celular
+e com permissão negada. Sem isso, o item não é aprovado.
 | **G8** | Integração | atalhos no paciente; excluir paciente cancela atendimentos e notificações (confirmação, Regra 7) | Aberto |
 | **G9** | Status pós-sessão | realizado / faltou / cancelado; "Criar prontuário desta sessão" | Aberto |
 | **G10** | Backup | agenda incluída no backup técnico JSON; PDF de pacientes permanece sem agenda | Parcial (G1 já exporta) |

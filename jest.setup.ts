@@ -149,6 +149,27 @@ jest.mock('expo-file-system', () => {
   };
 });
 
+/* ---------- expo-notifications (Etapa 7 — lembretes locais) ---------- */
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date', TIME_INTERVAL: 'timeInterval' },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4, MAX: 5 },
+  IosAuthorizationStatus: { NOT_DETERMINED: 0, DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => undefined),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', ios: { status: 2 } })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted', ios: { status: 2 } })),
+  getExactAlarmPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted' })),
+  requestExactAlarmPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted' })),
+  scheduleNotificationAsync: jest.fn(async () => 'notification-1'),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponseAsync: jest.fn(async () => null),
+  clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+}));
+
 /* ---------- expo-crypto (senha do usuario) ----------
  * Implementação determinística com o crypto do Node para os testes.
  */
